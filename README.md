@@ -18,15 +18,47 @@ Server sudah dihidupkan semasa persediaan. Jika port 8000 sedang digunakan oleh 
 
 Apache tidak diperlukan untuk `artisan serve`; MySQL mesti berjalan.
 
-## Akaun demo
+## Akaun pengguna
 
-| Peranan | Matric / Staff No. | Password |
-| --- | --- | --- |
-| Student | student01 | Student@123 |
-| Student kedua | student02 | Student@123 |
-| Administrator | admin01 | Admin@123 |
+Sistem tidak menyertakan akaun contoh. Admin pertama dicipta di terminal:
 
-Database baharu ialah campus_equipment_laravel. Tiga akaun dan satu rekod sedia ada telah disalin daripada database PHP asal. Selepas pemindahan, kedua-dua versi menggunakan database berasingan dan perubahan tidak diselaraskan secara automatik.
+```powershell
+php artisan app:create-admin
+```
+
+Selepas itu, admin mengurus semua akaun di halaman Users:
+
+- Tambah pelajar atau admin. Password sementara dipaparkan sekali sahaja dan mesti ditukar semasa login pertama.
+- Reset password bagi pengguna yang terlupa.
+- Nyahaktifkan akaun yang tidak lagi digunakan. Akaun yang mempunyai sejarah pinjaman tidak boleh dipadam.
+
+Jangan taip password terus dalam phpMyAdmin kerana ia mesti disimpan sebagai hash. Database yang digunakan ialah campus_equipment_laravel.
+
+## Aliran pinjaman
+
+Pending → Approved → Collected → Returned, atau Pending → Rejected. Permohonan yang diluluskan boleh dibatalkan (Cancelled) oleh pelajar atau admin sebelum barang dikutip.
+
+- Pelajar memilih peralatan daripada inventori. Tarikh lampau, tempoh melebihi 14 hari dan tarikh yang sudah penuh ditolak.
+- Admin melihat bilangan unit yang masih ada sebelum membuat keputusan. Sebab wajib diisi apabila menolak permohonan.
+- Admin merekodkan kutipan (hanya dalam tempoh pinjaman) dan pemulangan. Keadaan barang (Good, Damaged atau Parts missing) dicatat semasa pemulangan; nota wajib jika ada masalah.
+- Setiap peralatan mempunyai kalendar unit yang tersedia. Pelajar boleh memilih tarikh terus daripada kalendar.
+- Pelajar menerima notifikasi di halaman Updates apabila permohonan diluluskan, ditolak, dibatalkan oleh admin atau dipulangkan. Tiada e-mel dihantar.
+- Admin melihat ringkasan pinjaman di halaman Reports dan boleh mengeksportnya sebagai CSV.
+- Pinjaman yang belum dipulangkan selepas tarikhnya dipaparkan sebagai Overdue, dan unitnya kekal tidak tersedia sehingga dipulangkan.
+- Admin menambah atau mengemas kini peralatan di halaman Equipment. Peralatan boleh berhenti ditawarkan tanpa memadam sejarahnya, dan hanya boleh dipadam jika belum pernah dipohon.
+
+Admin boleh memuat naik gambar (JPG, PNG atau WebP, sehingga 2 MB) bagi setiap peralatan. Fail disimpan dalam `public/uploads`, yang tidak termasuk dalam Git, jadi sertakan folder itu dalam backup.
+
+Untuk mengisi 8 peralatan contoh berserta ilustrasi (pilihan), jalankan `php artisan db:seed --class=SampleEquipmentSeeder`. Item yang sudah wujud tidak diubah.
+
+Had tempoh dan bilangan rekod setiap halaman boleh diubah dalam `config/borrowing.php`.
+
+## Kemas kini daripada versi sebelumnya
+
+1. Sandarkan (export) database melalui phpMyAdmin.
+2. Jalankan `php artisan migrate`.
+
+Rekod lama dikekalkan. Setiap nama peralatan lama menjadi satu item berkategori Uncategorised dengan 1 unit, jadi semak kuantiti dan kategorinya di halaman Equipment.
 
 ## Peta kod untuk penerangan kepada pensyarah
 
@@ -34,23 +66,39 @@ Database baharu ialah campus_equipment_laravel. Tiga akaun dan satu rekod sedia 
 | --- | --- |
 | routes/web.php | URL dan pemetaan ke controller |
 | app/Http/Controllers/AuthController.php | Login dan logout |
-| app/Http/Controllers/BorrowingRecordController.php | Dashboard, tambah, edit, delete dan approve/reject |
+| app/Http/Controllers/BorrowingRecordController.php | Senarai, tambah, edit, delete, approve/reject, kutipan dan pemulangan |
+| app/Http/Controllers/UserController.php | Pengurusan akaun oleh admin |
+| app/Http/Middleware/EnsureAccountReady.php | Semakan akaun aktif dan password sementara |
+| app/Console/Commands/CreateAdmin.php | Cipta admin pertama |
+| app/Http/Controllers/PasswordController.php | Tukar password |
+| app/Http/Controllers/DashboardController.php | Ringkasan pelajar dan admin |
+| app/Http/Controllers/EquipmentController.php | Inventori peralatan |
+| app/Http/Controllers/NotificationController.php | Senarai notifikasi pelajar |
+| app/Notifications/RequestUpdated.php | Teks notifikasi apabila status berubah |
+| app/Http/Controllers/ReportController.php | Laporan dan eksport CSV |
 | app/Http/Requests/BorrowingRecordRequest.php | Validasi borang tambah/edit |
 | app/Models/User.php | Model akaun, primary key user_id dan password_hash |
 | app/Models/BorrowingRecord.php | Model permohonan dan versi semakan admin |
-| app/Policies/BorrowingRecordPolicy.php | Kebenaran Student/Administrator |
+| app/Models/Equipment.php | Model peralatan dan kiraan unit tersedia |
+| app/Http/Requests/EquipmentRequest.php | Validasi borang peralatan |
+| app/Policies | Kebenaran Student/Administrator |
 | resources/views/auth/login.blade.php | Paparan login |
-| resources/views/dashboard.blade.php | Dashboard pelajar/admin |
+| resources/views/dashboard | Dashboard pelajar dan admin |
+| resources/views/components/layout.blade.php | Susun atur dan menu yang dikongsi semua halaman |
+| resources/views/equipment | Senarai dan borang peralatan |
 | resources/views/requests/fields.blade.php | Medan borang tambah/edit |
 | resources/views/requests/edit.blade.php | Paparan edit |
 | resources/views/requests/delete.blade.php | Pengesahan delete |
 | resources/views/requests/review.blade.php | Semakan admin dan butang keputusan |
-| public/style.css | Tema putih-biru |
-| public/script.js | Had tarikh dan kiraan aksara |
+| public/logo.svg | Logo sistem (kotak peralatan dengan anak panah pinjam dan pulang) |
+| public/style.css | Tema putih-biru dan animasi |
+| public/script.js | Had tarikh, stok langsung, dialog pengesahan dan kiraan aksara |
 | database/migrations | Struktur database |
-| database/seeders/DatabaseSeeder.php | Akaun demo untuk pemasangan baharu |
 | .env | Tetapan tempatan dan database; tidak termasuk dalam ZIP/Git |
-| tests/Feature/BorrowingWorkflowTest.php | Ujian fungsi aliran pinjaman |
+| tests/Feature/BorrowingWorkflowTest.php | Ujian permohonan dan kebenaran |
+| tests/Feature/EquipmentLoanTest.php | Ujian stok, kutipan, pemulangan dan inventori |
+| tests/Feature/CalendarNotificationReportTest.php | Ujian kalendar, notifikasi, keadaan pemulangan dan laporan |
+| tests/Feature/AccountManagementTest.php | Ujian akaun pengguna dan pembatalan |
 
 Contoh aliran: routes/web.php → BorrowingRecordController → BorrowingRecordRequest/Policy → BorrowingRecord → database → Blade view.
 
@@ -63,17 +111,26 @@ Perlu PHP 8.3 atau lebih baharu, Composer, MySQL dan extension PHP biasa Laravel
 3. Salin `.env.example` kepada `.env` dan sesuaikan username/password database.
 4. Cipta database MySQL kosong bernama campus_equipment_laravel dalam phpMyAdmin.
 5. Jalankan `php artisan key:generate`.
-6. Jalankan `php artisan migrate --seed`.
-7. Jalankan `php artisan serve` dan buka alamat yang dipaparkan.
+6. Jalankan `php artisan migrate`.
+7. Jalankan `php artisan app:create-admin` untuk mencipta admin pertama.
+8. Jalankan `php artisan serve` dan buka alamat yang dipaparkan.
 
-Seed mencipta akaun demo tanpa mengubah akaun yang sudah ada. Data permohonan asal pengguna tidak dimasukkan ke dalam ZIP sumber. Jangan gunakan migrate:fresh pada database yang mempunyai rekod yang mahu disimpan.
+Data permohonan asal pengguna tidak dimasukkan ke dalam ZIP sumber. Jangan gunakan migrate:fresh pada database yang mempunyai rekod yang mahu disimpan.
+
+## Sebelum digunakan secara umum
+
+Tetapan `.env` sekarang adalah untuk komputer pembangunan. Pada server sebenar:
+
+- Tetapkan `APP_ENV=production`, `APP_DEBUG=false` dan `APP_URL` kepada alamat https sebenar, serta `SESSION_SECURE_COOKIE=true`.
+- Gunakan akaun MySQL khas dengan password, bukan `root` tanpa password.
+- Gunakan Apache atau Nginx dengan folder `public` sebagai root, bukan `php artisan serve`.
+- Jadualkan backup database.
 
 ## Semakan
 
-- 10 ujian workflow Laravel, 75 assertions: lulus menggunakan SQLite in-memory, berasingan daripada MySQL sebenar.
-- 20 semakan HTTP/MySQL: lulus, termasuk CSRF, login akaun import, tambah/edit/delete, approve dan sekatan rekod diproses.
-- Semakan browser: login, dashboard, borang Blade dan kiraan aksara JavaScript.
-- Composer validate: lulus.
+- 40 ujian workflow, inventori, kalendar, notifikasi, laporan, akaun dan password lulus menggunakan SQLite in-memory, berasingan daripada MySQL sebenar.
+- Migrasi dan rollback diuji pada MariaDB sementara dengan contoh rekod lama.
+- `HTTP-TEST-RESULTS.md` merekodkan semakan versi asal (15 November 2026), sebelum inventori ditambah.
 
 Ujian workflow boleh dijalankan dengan `php artisan test`. Dalam sandbox automasi, pemeriksaan is_readable PHP memulangkan false walaupun fail boleh dimuatkan; suite dijalankan secara programatik menggunakan kelas PHPUnit yang sama. Fail vendor tidak diubah untuk mengatasi isu itu.
 

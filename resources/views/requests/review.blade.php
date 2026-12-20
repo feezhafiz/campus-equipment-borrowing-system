@@ -1,8 +1,23 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Review request #{{ $record->record_id }} | Campus Equipment</title><link rel="stylesheet" href="{{ asset('style.css') }}"></head><body>
-<header class="topbar"><a class="brand" href="{{ route('dashboard') }}"><span class="brand-icon">CE</span> CAMPUS EQUIPMENT</a><span class="muted">{{ auth()->user()->matric_staff_no }} &middot; Administrator</span></header>
-<main class="workspace narrow"><a class="back-link" href="{{ route('dashboard') }}">&larr; Back to dashboard</a><div class="page-heading"><div><h1>Review request #{{ $record->record_id }}</h1></div><span class="badge pending">Pending</span></div>
-@if ($errorMessage)<div class="notice error" role="alert">{{ $errorMessage }}</div>@endif
-<section class="panel"><dl class="request-details"><div><dt>Student</dt><dd>{{ $record->user->matric_staff_no }}</dd></div><div><dt>Equipment</dt><dd>{{ $record->equipment_name }}</dd></div><div><dt>Borrowing date</dt><dd>{{ $record->borrow_date }}</dd></div><div><dt>Expected return date</dt><dd>{{ $record->expected_return_date }}</dd></div><div><dt>Purpose</dt><dd class="preserve-lines">{{ $record->purpose }}</dd></div></dl>
-<div class="notice info">Once processed, this request cannot be changed or processed again.</div>
-<form method="post" action="{{ route('requests.process', $record->record_id) }}">@csrf<input type="hidden" name="record_id" value="{{ $record->record_id }}"><input type="hidden" name="version" value="{{ $record->reviewVersion() }}"><div class="form-footer"><a class="button secondary" href="{{ route('dashboard') }}">Cancel</a><div class="decision-actions"><button class="button danger-outline" type="submit" name="decision" value="Rejected">Reject request</button><button class="button" type="submit" name="decision" value="Approved">Approve request</button></div></div></form></section>
-</main></body></html>
+<x-layout :title="'Review request #'.$record->record_id" narrow>
+    <x-slot:back><a href="{{ route('requests.index') }}"><x-icon name="back" /> Borrowing requests</a></x-slot>
+    <x-slot:actions><x-status :record="$record" /></x-slot>
+
+    @if ($errorMessage)<div class="notice error" role="alert">{{ $errorMessage }}</div>@endif
+    <section class="panel">
+        @include('partials.request-details')
+        @if ($record->equipment)
+            <p @class(['availability', 'none' => $available === 0])><strong>{{ $available }} of {{ $record->equipment->quantity }}</strong> {{ Str::plural('unit', $record->equipment->quantity) }} free for these dates</p>
+        @endif
+        <form method="post" action="{{ route('requests.process', $record->record_id) }}">
+            @csrf
+            <input type="hidden" name="version" value="{{ $record->reviewVersion() }}">
+            <label for="admin_remark">Note to student</label>
+            <textarea id="admin_remark" name="admin_remark" rows="3" maxlength="500" aria-describedby="remark_hint" @error('admin_remark') aria-invalid="true" @enderror>{{ old('admin_remark', request('admin_remark')) }}</textarea>
+            <small id="remark_hint" class="field-hint">Required when rejecting. A decision cannot be changed later.</small>
+            <div class="form-footer">
+                <a class="button secondary" href="{{ route('requests.index') }}">Cancel</a>
+                <div class="decision-actions"><button class="button danger-outline" type="submit" name="decision" value="Rejected">Reject</button><button class="button" type="submit" name="decision" value="Approved">Approve</button></div>
+            </div>
+        </form>
+    </section>
+</x-layout>

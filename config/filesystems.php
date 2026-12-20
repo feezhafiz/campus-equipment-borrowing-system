@@ -30,6 +30,13 @@ return [
 
     'disks' => [
 
+        // Gambar peralatan; terus dalam public supaya storage:link tidak diperlukan.
+        'uploads' => [
+            'driver' => 'local',
+            'root' => public_path('uploads'),
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
