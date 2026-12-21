@@ -32,7 +32,7 @@
                 @foreach ($days as $day)
                     @php($bookable = ! $admin && $equipment->is_active && $day['free'] > 0)
                     <li @if ($loop->first) style="grid-column-start: {{ $month->dayOfWeekIso }}" @endif>
-                        <{{ $bookable ? 'a' : 'div' }} @if ($bookable) href="{{ route('requests.create', ['equipment' => $equipment->equipment_id, 'from' => $day['date']]) }}" aria-label="{{ $day['label'] }}: {{ $day['free'] }} free. Request from this date" @endif @class(['day', 'past' => $day['free'] === null, 'full' => $day['free'] === 0, 'today' => $day['date'] === today()->toDateString()])>
+                        <{{ $bookable ? 'a' : 'div' }} @if ($bookable) href="{{ route('requests.create', ['equipment' => $equipment->equipment_id, 'from' => $day['date']]) }}" aria-label="{{ $day['label'] }}: {{ $day['free'] }} free. Request from this date" @endif @class(['day', 'past' => $day['free'] === null, 'full' => $day['free'] === 0, 'short' => $day['free'] > 0 && $day['free'] < $equipment->quantity / 2, 'today' => $day['date'] === today()->toDateString()])>
                             <span>{{ $day['day'] }}</span>
                             @if ($day['free'] !== null)<small>{{ $day['free'] ? $day['free'].' free' : 'Full' }}</small>@endif
                         </{{ $bookable ? 'a' : 'div' }}>

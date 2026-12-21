@@ -19,6 +19,14 @@ class SampleEquipmentSeeder extends Seeder
             ['Portable PA System', 'Audio', 2, 'Speaker with two wireless microphones.', 'portable-pa-system'],
             ['Laptop', 'Computing', 6, 'Windows laptop with charger.', 'laptop'],
             ['Extension Cable 10m', 'Accessories', 10, 'Four-socket extension reel.', 'extension-cable-10m'],
+            ['Wireless Microphone Set', 'Audio', 4, 'Two handheld microphones with receiver and AA batteries.', 'wireless-microphone-set'],
+            ['Bluetooth Speaker', 'Audio', 5, 'Rechargeable speaker for small rooms, about 10 hours per charge.', 'bluetooth-speaker'],
+            ['Video Camera', 'Photography', 2, 'Full HD camcorder with 64GB SD card, battery and charger.', 'video-camera'],
+            ['Ring Light', 'Photography', 3, '18-inch LED ring light with stand and phone holder.', 'ring-light'],
+            ['iPad Tablet', 'Computing', 8, '10.9-inch tablet with case and USB-C charger.', 'ipad-tablet'],
+            ['Portable Whiteboard', 'Presentation', 3, 'Double-sided board on wheels with markers and eraser.', 'portable-whiteboard'],
+            ['HDMI Cable 5m', 'Accessories', 12, 'For connecting a laptop to a projector or TV.', 'hdmi-cable-5m'],
+            ['Power Bank', 'Accessories', 8, '20,000mAh power bank with USB-C and USB-A ports.', 'power-bank'],
         ];
         foreach ($items as [$name, $category, $quantity, $description, $image]) {
             Equipment::firstOrCreate(['name' => $name], [

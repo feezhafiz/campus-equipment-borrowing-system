@@ -12,6 +12,7 @@
                 </optgroup>
             @endforeach
         </select>
+        <small class="field-hint"><a id="calendar_link" data-base="{{ url('/equipment') }}" href="{{ $selected ? route('equipment.show', $selected) : '#' }}" target="_blank" @if (! $selected) hidden @endif>See which dates are free<span class="sr-only"> (opens in a new tab)</span></a></small>
     </div>
     <div>
         <label for="borrow_date">Borrowing date</label>
@@ -19,8 +20,9 @@
     </div>
     <div>
         <label for="expected_return_date">Expected return date</label>
-        <input id="expected_return_date" name="expected_return_date" type="date" data-max-days="{{ config('borrowing.max_days') }}" aria-describedby="return_date_hint" value="{{ old('expected_return_date', $record->expected_return_date) }}" required @error('expected_return_date') aria-invalid="true" @enderror>
+        <input id="expected_return_date" name="expected_return_date" type="date" data-max-days="{{ config('borrowing.max_days') }}" aria-describedby="return_date_hint return_date_error" value="{{ old('expected_return_date', $record->expected_return_date) }}" required @error('expected_return_date') aria-invalid="true" @enderror>
         <small id="return_date_hint" class="field-hint">Up to {{ config('borrowing.max_days') }} days after the borrowing date.</small>
+        <small id="return_date_error" class="field-error" aria-live="polite" hidden></small>
     </div>
     <div class="span-all live-stock" id="live_stock" role="status" hidden></div>
     <div class="span-all">

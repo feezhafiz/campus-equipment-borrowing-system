@@ -235,7 +235,7 @@ class EquipmentLoanTest extends TestCase
         Equipment::create(['name' => 'Laptop', 'category' => 'Computing', 'quantity' => 99]);
         $this->seed(SampleEquipmentSeeder::class);
 
-        $this->assertSame(8, Equipment::count());
+        $this->assertSame(16, Equipment::count());
         $this->assertSame(99, Equipment::firstWhere('name', 'Laptop')->quantity);
         foreach (Equipment::whereNotNull('image_path')->get() as $item) {
             $this->assertFileExists(public_path($item->image_path));

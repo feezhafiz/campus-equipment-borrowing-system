@@ -1,9 +1,8 @@
 @php($admin = auth()->user()->isAdmin())
 <x-layout :title="'Request #'.$record->record_id" narrow>
     <x-slot:back><a href="{{ route('requests.index') }}"><x-icon name="back" /> {{ $admin ? 'Borrowing requests' : 'My requests' }}</a></x-slot>
-    <x-slot:actions><x-status :record="$record" /></x-slot>
 
-    <section class="panel">@include('partials.progress')</section>
+    <x-loan-ticket :record="$record" />
 
     @if ($record->admin_remark)
         <div class="notice {{ $record->status === 'Rejected' ? 'error' : 'info' }}"><strong>{{ $record->status === 'Rejected' ? 'Reason for rejection' : 'Note from administrator' }}</strong><p class="preserve-lines">{{ $record->admin_remark }}</p></div>
@@ -17,7 +16,11 @@
 
     <section class="panel">
         <div class="section-heading"><h2>Details</h2></div>
-        @include('partials.request-details')
+        <dl class="details">
+            <div><dt>Purpose</dt><dd class="preserve-lines">{{ $record->purpose }}</dd></div>
+            @if ($record->processor)<div><dt>{{ $record->status === 'Rejected' ? 'Rejected by' : 'Approved by' }}</dt><dd>{{ $record->processor->displayName() }}</dd></div>@endif
+            @if ($record->canceller)<div><dt>Cancelled by</dt><dd>{{ $record->canceller->displayName() }}</dd></div>@endif
+        </dl>
 
         @can('update', $record)
             <div class="form-footer"><a class="button danger-outline" href="{{ route('requests.delete', $record->record_id) }}">Delete</a><a class="button" href="{{ route('requests.edit', $record->record_id) }}">Edit request</a></div>

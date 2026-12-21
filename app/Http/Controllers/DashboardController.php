@@ -20,10 +20,14 @@ class DashboardController extends Controller
         ];
 
         if (! $user->isAdmin()) {
+            // Permohonan terbuka dipaparkan sebagai tiket; yang sudah selesai sebagai sejarah ringkas.
+            $open = ['Pending', 'Approved', 'Collected'];
+
             return view('dashboard.student', [
                 'stats' => $stats,
-                'current' => $records()->where('status', 'Collected')->orderBy('expected_return_date')->get(),
-                'recent' => $records()->orderByDesc('record_id')->limit(5)->get(),
+                'hasRequests' => $records()->exists(),
+                'tickets' => $records()->whereIn('status', $open)->orderBy('borrow_date')->orderBy('record_id')->get(),
+                'history' => $records()->whereNotIn('status', $open)->orderByDesc('record_id')->limit(5)->get(),
             ]);
         }
 

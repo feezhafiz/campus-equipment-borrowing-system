@@ -4,7 +4,13 @@
 const borrowDate = document.getElementById('borrow_date');
 const returnDate = document.getElementById('expected_return_date');
 
-if (borrowDate && returnDate) {
+const returnDateError = document.getElementById('return_date_error');
+
+function formatDate(value) {
+    return new Date(`${value}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+if (borrowDate && returnDate && returnDateError) {
     function updateReturnDate() {
         // Format input date ialah YYYY-MM-DD, jadi boleh dibandingkan terus.
         if (borrowDate.value) {
@@ -17,12 +23,24 @@ if (borrowDate && returnDate) {
             returnDate.removeAttribute('max');
         }
 
-        const tooEarly = borrowDate.value && returnDate.value
-            && returnDate.value < borrowDate.value;
+        // Terangkan terus di bawah medan, bukan hanya semasa borang dihantar.
+        let message = '';
+        if (borrowDate.value && returnDate.value) {
+            if (returnDate.value < borrowDate.value) {
+                message = 'The return date cannot be before the borrowing date.';
+            } else if (returnDate.max && returnDate.value > returnDate.max) {
+                message = `Return by ${formatDate(returnDate.max)} at the latest (${returnDate.dataset.maxDays} days).`;
+            }
+        }
 
-        returnDate.setCustomValidity(tooEarly
-            ? 'Expected return date cannot be earlier than borrowing date.'
-            : '');
+        returnDate.setCustomValidity(message);
+        returnDateError.textContent = message;
+        returnDateError.hidden = !message;
+        if (message) {
+            returnDate.setAttribute('aria-invalid', 'true');
+        } else if (borrowDate.value && returnDate.value) {
+            returnDate.removeAttribute('aria-invalid');
+        }
     }
 
     borrowDate.addEventListener('input', updateReturnDate);
@@ -83,7 +101,8 @@ if (equipmentSelect && liveStock && borrowDate && returnDate) {
                 throw new Error(`Status ${response.status}`);
             }
             const { available, quantity } = await response.json();
-            liveStock.className = `span-all live-stock${available ? '' : ' none'}`;
+            const level = !available ? ' none' : (available < quantity / 2 ? ' short' : '');
+            liveStock.className = `span-all live-stock${level}`;
             liveStock.textContent = available
                 ? `${available} of ${quantity} available for these dates.`
                 : 'Fully booked for these dates. Try other dates or another item.';
@@ -96,6 +115,15 @@ if (equipmentSelect && liveStock && borrowDate && returnDate) {
     }
 
     [equipmentSelect, borrowDate, returnDate].forEach((field) => field.addEventListener('change', checkStock));
+
+    // Pautan kalendar mengikut peralatan yang dipilih.
+    const calendarLink = document.getElementById('calendar_link');
+    if (calendarLink) {
+        equipmentSelect.addEventListener('change', () => {
+            calendarLink.hidden = !equipmentSelect.value;
+            calendarLink.href = `${calendarLink.dataset.base}/${equipmentSelect.value}`;
+        });
+    }
     checkStock();
 }
 
@@ -124,8 +152,9 @@ document.querySelectorAll('input[type="password"]').forEach((input) => {
     });
 });
 
-// Dialog pengesahan sebelum merekodkan kutipan atau pemulangan.
-function askConfirmation(form) {
+// Dialog pengesahan sebelum tindakan yang tidak boleh diubah. Pengesahan boleh diletak pada
+// borang atau pada satu butang sahaja (contohnya Approve), dan nilai butang itu dikekalkan.
+function askConfirmation(form, source, submitter) {
     const dialog = document.createElement('dialog');
     const title = document.createElement('h2');
     const text = document.createElement('p');
@@ -136,13 +165,13 @@ function askConfirmation(form) {
     dialog.className = 'confirm';
     title.id = 'confirm_title';
     dialog.setAttribute('aria-labelledby', title.id);
-    title.textContent = form.dataset.confirm;
-    text.textContent = form.dataset.confirmText;
+    title.textContent = source.dataset.confirm;
+    text.textContent = source.dataset.confirmText;
     cancel.type = accept.type = 'button';
     cancel.className = 'button secondary';
     cancel.textContent = 'Cancel';
-    accept.className = 'confirmDanger' in form.dataset ? 'button danger' : 'button';
-    accept.textContent = form.querySelector('button[type="submit"]').textContent;
+    accept.className = 'confirmDanger' in source.dataset ? 'button danger' : 'button';
+    accept.textContent = (submitter ?? form.querySelector('button[type="submit"]')).textContent;
     buttons.append(cancel, accept);
     dialog.append(title, text, buttons);
     document.body.append(dialog);
@@ -151,7 +180,11 @@ function askConfirmation(form) {
     accept.addEventListener('click', () => {
         form.dataset.confirmed = 'yes';
         dialog.close();
-        form.requestSubmit();
+        if (submitter) {
+            form.requestSubmit(submitter);
+        } else {
+            form.requestSubmit();
+        }
     });
     dialog.addEventListener('close', () => dialog.remove());
     dialog.showModal();
@@ -164,9 +197,10 @@ document.querySelectorAll('form[method="post"]').forEach((form) => {
             event.preventDefault();
             return;
         }
-        if (form.dataset.confirm && !form.dataset.confirmed) {
+        const source = event.submitter?.dataset.confirm ? event.submitter : form;
+        if (source.dataset.confirm && !form.dataset.confirmed) {
             event.preventDefault();
-            askConfirmation(form);
+            askConfirmation(form, source, event.submitter);
             return;
         }
         form.dataset.sending = 'yes';
@@ -212,3 +246,20 @@ document.querySelectorAll('input[data-preview]').forEach((input) => {
         preview.hidden = !preview.getAttribute('src');
     });
 });
+
+// Menu akaun (skrin kecil): tutup apabila klik di luar atau tekan Escape.
+const accountMenu = document.querySelector('.account-menu');
+
+if (accountMenu) {
+    document.addEventListener('click', (event) => {
+        if (accountMenu.open && !accountMenu.contains(event.target)) {
+            accountMenu.open = false;
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && accountMenu.open) {
+            accountMenu.open = false;
+            accountMenu.querySelector('summary').focus();
+        }
+    });
+}

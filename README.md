@@ -20,7 +20,24 @@ Apache tidak diperlukan untuk `artisan serve`; MySQL mesti berjalan.
 
 ## Akaun pengguna
 
-Sistem tidak menyertakan akaun contoh. Admin pertama dicipta di terminal:
+### Akaun demo (untuk pembangunan dan pembentangan)
+
+Jalankan `php artisan db:seed` (akaun demo dan peralatan contoh) atau `php artisan db:seed --class=DemoAccountsSeeder` (akaun sahaja). Akaun yang sudah wujud tidak diubah, dan seeder ini enggan berjalan apabila `APP_ENV=production`.
+
+| Matric / Staff No. | Password | Peranan |
+| --- | --- | --- |
+| `admin` | `admin123` | Administrator |
+| `student` | `student123` | Student |
+
+Tukar password akaun ini (atau nyahaktifkannya) sebelum sistem digunakan secara sebenar.
+
+### Daftar akaun pelajar
+
+Pelajar boleh mendaftar sendiri melalui pautan **Create account** di halaman log masuk (`/register`). Akaun baharu sentiasa berperanan Student; akaun admin hanya dicipta oleh admin atau melalui terminal.
+
+### Admin pertama pada pemasangan sebenar
+
+Admin pertama dicipta di terminal:
 
 ```powershell
 php artisan app:create-admin
@@ -43,7 +60,6 @@ Pending → Approved → Collected → Returned, atau Pending → Rejected. Perm
 - Admin merekodkan kutipan (hanya dalam tempoh pinjaman) dan pemulangan. Keadaan barang (Good, Damaged atau Parts missing) dicatat semasa pemulangan; nota wajib jika ada masalah.
 - Setiap peralatan mempunyai kalendar unit yang tersedia. Pelajar boleh memilih tarikh terus daripada kalendar.
 - Pelajar menerima notifikasi di halaman Updates apabila permohonan diluluskan, ditolak, dibatalkan oleh admin atau dipulangkan. Tiada e-mel dihantar.
-- Admin melihat ringkasan pinjaman di halaman Reports dan boleh mengeksportnya sebagai CSV.
 - Pinjaman yang belum dipulangkan selepas tarikhnya dipaparkan sebagai Overdue, dan unitnya kekal tidak tersedia sehingga dipulangkan.
 - Admin menambah atau mengemas kini peralatan di halaman Equipment. Peralatan boleh berhenti ditawarkan tanpa memadam sejarahnya, dan hanya boleh dipadam jika belum pernah dipohon.
 
@@ -75,7 +91,6 @@ Rekod lama dikekalkan. Setiap nama peralatan lama menjadi satu item berkategori 
 | app/Http/Controllers/EquipmentController.php | Inventori peralatan |
 | app/Http/Controllers/NotificationController.php | Senarai notifikasi pelajar |
 | app/Notifications/RequestUpdated.php | Teks notifikasi apabila status berubah |
-| app/Http/Controllers/ReportController.php | Laporan dan eksport CSV |
 | app/Http/Requests/BorrowingRecordRequest.php | Validasi borang tambah/edit |
 | app/Models/User.php | Model akaun, primary key user_id dan password_hash |
 | app/Models/BorrowingRecord.php | Model permohonan dan versi semakan admin |
@@ -97,7 +112,7 @@ Rekod lama dikekalkan. Setiap nama peralatan lama menjadi satu item berkategori 
 | .env | Tetapan tempatan dan database; tidak termasuk dalam ZIP/Git |
 | tests/Feature/BorrowingWorkflowTest.php | Ujian permohonan dan kebenaran |
 | tests/Feature/EquipmentLoanTest.php | Ujian stok, kutipan, pemulangan dan inventori |
-| tests/Feature/CalendarNotificationReportTest.php | Ujian kalendar, notifikasi, keadaan pemulangan dan laporan |
+| tests/Feature/CalendarNotificationTest.php | Ujian kalendar, notifikasi dan keadaan pemulangan |
 | tests/Feature/AccountManagementTest.php | Ujian akaun pengguna dan pembatalan |
 
 Contoh aliran: routes/web.php → BorrowingRecordController → BorrowingRecordRequest/Policy → BorrowingRecord → database → Blade view.

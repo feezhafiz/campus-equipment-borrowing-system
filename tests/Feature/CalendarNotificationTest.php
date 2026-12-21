@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class CalendarNotificationReportTest extends TestCase
+class CalendarNotificationTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -83,29 +83,5 @@ class CalendarNotificationReportTest extends TestCase
         $this->assertSame(['Returned', 'Damaged'], [$record->fresh()->status, $record->fresh()->return_condition]);
         $this->get("/requests/{$record->record_id}")->assertSee('Cracked lens');
         $this->assertSame(1, $this->student->unreadNotifications()->count());
-    }
-
-    public function test_report_totals_and_export(): void
-    {
-        $this->loan('2026-10-01', '2026-10-03', 'Returned', ['returned_at' => '2026-10-03 16:00:00', 'return_condition' => 'Good']);
-        $this->loan('2026-11-01', '2026-11-03', 'Returned', ['returned_at' => '2026-11-05 09:00:00', 'return_condition' => 'Damaged', 'return_note' => '=HYPERLINK("http://x")']);
-        $this->loan('2026-11-12', '2026-11-20', 'Collected');
-        $this->loan('2026-11-20', '2026-11-21', 'Rejected');
-        $this->loan('2025-01-01', '2025-01-02', 'Returned', ['returned_at' => '2025-01-02 09:00:00']);
-
-        $this->actingAs($this->student)->get('/reports')->assertForbidden();
-        $this->get('/reports/export')->assertForbidden();
-
-        $page = $this->actingAs($this->admin)->get('/reports')->assertOk();
-        $this->assertSame([4, 3, 50, 1], [$page->viewData('total'), $page->viewData('loans'), $page->viewData('onTime'), $page->viewData('problems')->count()]);
-        $this->assertSame([0, 0, 0, 0, 1, 2], array_column($page->viewData('months'), 'loans'));
-
-        $csv = $this->get('/reports/export?from=2026-11-01&to=2026-11-30')->assertOk()->streamedContent();
-        $this->assertSame(4, count(explode("\n", trim($csv))));
-        $this->assertStringContainsString("'=HYPERLINK", $csv);
-
-        $this->get('/reports?from=2026-11-30&to=bad')->assertOk();
-        $this->assertSame('2024-11-30', $this->get('/reports?from=1900-01-01&to=2026-11-30')->assertOk()->viewData('from'));
-        $this->get('/reports?from=2030-01-01&to=2030-02-01')->assertOk()->assertSee('Nothing was lent in this period');
     }
 }

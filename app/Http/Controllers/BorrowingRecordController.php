@@ -20,18 +20,24 @@ class BorrowingRecordController extends Controller
         // Status yang tidak dikenali diabaikan.
         $status = in_array($status, BorrowingRecord::FILTERS, true) ? $status : null;
 
-        $records = BorrowingRecord::with('user')->visibleTo($request->user())
-            ->when($status === 'Overdue', fn ($query) => $query->overdue())
-            ->when($status && $status !== 'Overdue', fn ($query) => $query->where('status', $status))
+        // Carian yang sama digunakan untuk senarai dan bilangan pada tab status.
+        $base = fn () => BorrowingRecord::visibleTo($request->user())
             ->when($search, fn ($query) => $query->where(fn ($group) => $group
                 ->where('equipment_name', 'like', "%{$search}%")
                 ->orWhereHas('user', fn ($user) => $user
                     ->where('matric_staff_no', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%"))))
+                    ->orWhere('name', 'like', "%{$search}%"))));
+
+        $records = $base()->with('user')
+            ->when($status === 'Overdue', fn ($query) => $query->overdue())
+            ->when($status && $status !== 'Overdue', fn ($query) => $query->where('status', $status))
             ->orderByDesc('record_id')
             ->paginate(config('borrowing.per_page'))->withQueryString();
 
-        return view('requests.index', compact('records', 'search', 'status'));
+        $counts = $base()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($total) => (int) $total)->all();
+        $counts['Overdue'] = $base()->overdue()->count();
+
+        return view('requests.index', compact('records', 'search', 'status', 'counts'));
     }
 
     public function create(Request $request)

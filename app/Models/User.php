@@ -50,4 +50,10 @@ class User extends Authenticatable
     {
         return $this->name ?: $this->matric_staff_no;
     }
+
+    /** Matric / staff no. untuk baris kedua, hanya jika nama sudah dipaparkan di atas. */
+    public function secondaryId(): ?string
+    {
+        return $this->name ? $this->matric_staff_no : null;
+    }
 }

@@ -28,7 +28,7 @@
                 <tbody>
                 @foreach ($users as $account)
                     <tr>
-                        <td class="item-name">{{ $account->displayName() }}<small>{{ $account->matric_staff_no }}</small></td>
+                        <td class="item-name">{{ $account->displayName() }}<small>{{ $account->secondaryId() ?? 'No name on file' }}</small></td>
                         <td data-label="Role">{{ $account->role }}</td>
                         <td data-label="On loan">{{ $account->loans_count }}</td>
                         <td data-label="Account"><span class="badge {{ $account->is_active ? 'returned' : 'inactive' }}">{{ $account->is_active ? 'Active' : 'Inactive' }}</span></td>

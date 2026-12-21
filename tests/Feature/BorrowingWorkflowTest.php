@@ -50,7 +50,7 @@ class BorrowingWorkflowTest extends TestCase
         $this->post('/login', ['account' => 'student', 'password' => 'wrong'])->assertSessionHasErrors('account');
         $this->post('/login', ['account' => 'student', 'password' => 'Demo@123'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
-        $this->get('/dashboard')->assertOk()->assertSee('Recent requests')->assertDontSee('@include');
+        $this->get('/dashboard')->assertOk()->assertSee('Borrow your first item')->assertDontSee('@include');
         $this->get('/requests/create')->assertOk()->assertSee('id="equipment_id"', false)->assertSee('id="purpose"', false)->assertDontSee('@include');
         $this->post('/logout')->assertRedirect('/');
         $this->assertGuest();

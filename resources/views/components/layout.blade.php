@@ -6,7 +6,6 @@
         ['dashboard', 'dashboard', 'home', 'Dashboard'],
         ['requests.index', 'requests.*', 'list', 'Requests', \App\Models\BorrowingRecord::where('status', 'Pending')->count(), 'waiting for approval'],
         ['equipment.index', 'equipment.*', 'box', 'Equipment'],
-        ['reports.index', 'reports.*', 'chart', 'Reports'],
         ['users.index', 'users.*', 'users', 'Users'],
     ] : [
         ['dashboard', 'dashboard', 'home', 'Dashboard'],
@@ -25,15 +24,26 @@
 <aside class="sidebar">
     <a class="brand" href="{{ route('dashboard') }}"><x-logo /> Campus Equipment</a>
     <nav aria-label="Main">
+        {{-- Penanda menu aktif: satu elemen yang meluncur ke pilihan baharu semasa pertukaran halaman. --}}
+        @if (collect($menu)->contains(fn ($entry) => request()->routeIs($entry[1])))<span class="nav-indicator" aria-hidden="true"></span>@endif
         @foreach ($menu as $entry)
             <a href="{{ route($entry[0]) }}" @if (request()->routeIs($entry[1])) class="active" aria-current="page" @endif><x-icon :name="$entry[2]" /> {{ $entry[3] }}@if (! empty($entry[4]))<span class="nav-count">{{ $entry[4] }}<span class="sr-only"> {{ $entry[5] }}</span></span>@endif</a>
         @endforeach
     </nav>
     <div class="account">
-        <div class="account-name"><strong>{{ $user->displayName() }}</strong><span>{{ $user->matric_staff_no }} &middot; {{ $user->role }}</span></div>
-        <a href="{{ route('password.edit') }}" @class(['account-link', 'active' => request()->routeIs('password.*')]) aria-label="Change password"><x-icon name="lock" /> <span>Change password</span></a>
+        <div class="account-name"><strong>{{ $user->displayName() }}</strong><span>@if ($user->secondaryId()){{ $user->secondaryId() }} &middot; @endif{{ $user->role }}</span></div>
+        <a href="{{ route('password.edit') }}" @class(['account-link', 'active' => request()->routeIs('password.*')])><x-icon name="lock" /> Change password</a>
         <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="sign-out"><x-icon name="logout" /> Sign out</button></form>
     </div>
+    {{-- Skrin kecil: nama, peranan dan tindakan akaun dalam satu menu supaya pengguna tahu siapa yang log masuk. --}}
+    <details class="account-menu">
+        <summary><span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->displayName(), 0, 1)) }}</span><span class="account-role">{{ $user->isAdmin() ? 'Admin' : 'Student' }}</span><span class="sr-only">, account menu</span><span class="caret" aria-hidden="true"></span></summary>
+        <div class="account-pop">
+            <div class="account-name"><strong>{{ $user->displayName() }}</strong><span>@if ($user->secondaryId()){{ $user->secondaryId() }} &middot; @endif{{ $user->role }}</span></div>
+            <a href="{{ route('password.edit') }}" @class(['account-link', 'active' => request()->routeIs('password.*')])><x-icon name="lock" /> Change password</a>
+            <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="sign-out"><x-icon name="logout" /> Sign out</button></form>
+        </div>
+    </details>
 </aside>
 <main id="main" @class(['workspace', 'narrow' => $narrow])>
     @isset($back)<div class="back-link">{{ $back }}</div>@endisset
